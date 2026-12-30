@@ -99,6 +99,15 @@ html,body{margin:0;padding:0;background:#e9e3d6;color:var(--ink);
 .fav-mini{border:1px solid #efd09a;background:#fff4df;color:#9a6110;border-radius:99px;width:32px;height:32px;font-size:15px;line-height:1;cursor:pointer;font-family:inherit;flex-shrink:0;padding:0}
 .wd-cn-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
 .wd-cn-row .wd-cn{margin-top:0;min-width:0;flex:1}
+/* v3.27 学新词先看词卡，再出题 */
+.study-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 8px 22px rgba(23,36,29,.05)}
+.study-kicker{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.5px;color:#a35a16;background:#fff3e6;border:1px solid #ffd8b5;border-radius:99px;padding:4px 10px;margin-bottom:12px}
+.study-note{font-size:12px;line-height:1.6;color:var(--muted);text-align:center;margin:10px 4px 0}
+/* v3.27 我的页：可点行给明确按钮，0 条时纯静态说明 */
+.wb-line-empty b{color:var(--muted);font-size:14px}
+.wb-hint{font-size:11px;font-weight:400;color:var(--muted);text-align:right;line-height:1.45}
+.wb-go{border:1px solid #bfe3cd;background:var(--soft);color:var(--green-d);border-radius:99px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;line-height:1.2}
+.wb-go:active{transform:scale(.97)}
 .backup-row{display:flex;gap:10px;margin-top:4px}
 .backup-row .btn{flex:1;padding:12px 8px;font-size:14px}
 .foot{font-size:12px;color:var(--muted);line-height:1.7;text-align:center;margin:16px 6px}
@@ -2571,11 +2580,23 @@ function startSession(mode) {
 }
 function nextQuestion() {
   if (session.idx >= session.queue.length) { session.done = true; return; }
-  session.cur = { q: makeQuestion(byId(session.queue[session.idx].id)), answered: false, chosen: null, ok: false };
+  const item = session.queue[session.idx];
+  if (session.mode === 'learn' && !item.retried) {
+    // v3.27 学新词：第一次见某个词先展示词卡预习，点「记住了，测一下」再出题
+    session.cur = { q: null, studying: true, answered: false, chosen: null, ok: false };
+  } else {
+    session.cur = { q: makeQuestion(byId(item.id)), studying: false, answered: false, chosen: null, ok: false };
+  }
+}
+function startLearnQuiz() {
+  if (!session || !session.cur || !session.cur.studying) return;
+  const item = session.queue[session.idx];
+  session.cur = { q: makeQuestion(byId(item.id)), studying: false, answered: false, chosen: null, ok: false };
+  render();
 }
 function answer(opt) {
   const cur = session && session.cur;
-  if (!cur || cur.answered) return;
+  if (!cur || cur.answered || cur.studying || !cur.q) return;
   cur.answered = true;
   cur.chosen = opt;
   cur.ok = (opt === cur.q.answer);
@@ -2831,12 +2852,18 @@ function tabbar(active) {
     '</nav>';
 }
 
+function greetingForHour(hour) {
+  if (hour < 5) return '夜深了';
+  if (hour < 11) return '早上好';
+  if (hour < 13) return '中午好';
+  if (hour < 18) return '下午好';
+  return '晚上好';
+}
 function viewHome() {
   const nc = newCount(), dc = dueCount();
   const learnedCount = Object.keys(st.learned).length;
   const acc = st.answered ? Math.round(st.correct / st.answered * 100) : 0;
-  const hour = new Date().getHours();
-  const hi = hour < 11 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
+  const hi = greetingForHour(new Date().getHours());
   const canLearn = nc > 0, canReview = dc > 0;
   let mainBtn = '';
   if (canLearn) mainBtn = '<button class="btn primary big" onclick="startSession(\'learn\')">' + (canReview ? '开始今天的学习' : '开始学习新词') + '</button>';
@@ -2945,8 +2972,8 @@ function viewMe() {
       '<section class="card pad"><div class="tipcard-t">记忆盒子</div>' +
         '<p class="mut">共 7 层：答对升一层，答错回第 0 层。每个盒子里的数字就是当前词数。</p>' +
         '<div class="boxes">' + boxes.map((n, i) => '<div class="box"><b>' + n + '</b><span>' + boxLabels[i] + '</span></div>').join('') + '</div>' +
-        '<div class="wb-line"><span>📕 错词本 <b>' + wrongCount() + '</b> 个</span>' + (wrongCount() ? '<button class="linkbtn" onclick="startSession(\'wrong\')">去复习</button>' : '<span>答错的词会自动收进来</span>') + '</div>' +
-        '<div class="wb-line"><span>⭐ 收藏夹 <b>' + favoriteCount() + '</b> 个</span>' + (favoriteCount() ? '<button class="linkbtn" onclick="startSession(\'fav\')">去复习</button>' : '<span>答题时点 ☆ 收藏</span>') + '</div>' +
+        '<div class="wb-line' + (wrongCount() ? '' : ' wb-line-empty') + '"><span>📕 错词本 <b>' + wrongCount() + '</b> 个</span>' + (wrongCount() ? '<button class="wb-go" onclick="startSession(\'wrong\')">去复习</button>' : '<span class="wb-hint">答错会自动收进来</span>') + '</div>' +
+        '<div class="wb-line' + (favoriteCount() ? '' : ' wb-line-empty') + '"><span>⭐ 收藏夹 <b>' + favoriteCount() + '</b> 个</span>' + (favoriteCount() ? '<button class="wb-go" onclick="startSession(\'fav\')">去复习</button>' : '<span class="wb-hint">答题时点 ☆ 收藏</span>') + '</div>' +
       '</section>' +
       '<section class="card pad"><div class="tipcard-t">设置</div>' +
         '<div class="setrow"><span>每天新词数</span><div class="topn-ctl">' +
@@ -2982,16 +3009,38 @@ function viewMe() {
     '</main>' + tabbar('me');
 }
 
+function studyCardHtml(w) {
+  return '<div class="study-card">' +
+    '<div class="study-kicker">新词预习 · 先看一遍再测你</div>' +
+    '<img class="wd-img" src="img/' + w.id + '.jpg" alt="' + esc(w.w) + ' 记忆插画" loading="lazy" onerror="this.remove()">' +
+    '<div class="wd-top"><div class="wd-w">' + esc(w.w) + ' <span class="ph">' + esc(w.ph) + '</span></div>' +
+    '<button class="speak" data-say="' + esc(w.w) + '" data-rate="1" onclick="sayEl(this)">' + spkIcon() + '</button></div>' +
+    '<div class="wd-cn">' + esc(w.cn) + '<span class="tag">' + esc(w.tag) + '</span></div>' +
+    '<div class="wd-ex"><button class="speak" data-say="' + esc(w.ex) + '" data-rate="0.92" onclick="sayEl(this)">' + spkIcon() + ' 例句</button><span>' + esc(w.ex) + '<br><i>' + esc(w.exCn) + '</i></span></div>' +
+    '<div class="wd-tip">💡 ' + esc(w.tip) + '</div>' +
+  '</div>';
+}
 function viewSession() {
   if (!session) return '';
   if (session.done || session.idx >= session.queue.length) return viewResult();
   const cur = session.cur;
-  const q = cur.q;
   const n = session.queue.length;
   const pct = Math.round(session.idx / n * 100);
   const modeMap = { learn: '学新词', review: '复习', test: '定级测', wrong: '错词本', fav: '收藏复习' };
   const combo = session.combo || 0;
   const comboHtml = combo > 0 ? '<span class="combo">🔥 连击 ×' + combo + '</span>' : '';
+  const topBar = '<div class="s-top"><button class="s-close" onclick="quitSession()">✕</button>' +
+      '<div class="s-bar"><i style="width:' + pct + '%"></i></div><div class="s-count">' + (session.idx + 1) + '/' + n + '</div></div>';
+  if (cur.studying) {
+    const w = byId(session.queue[session.idx].id);
+    return '<div class="session">' + topBar +
+      '<div class="s-mode"><span>学新词</span>' + comboHtml + '</div>' +
+      studyCardHtml(w) +
+      '<button class="btn primary big" style="margin-top:14px" onclick="startLearnQuiz()">记住了，测一下</button>' +
+      '<p class="study-note">先认识这个词，马上用一道题检验。</p>' +
+    '</div>';
+  }
+  const q = cur.q;
   let opts = '';
   for (const opt of q.options) {
     let cls = 'opt';
@@ -3023,9 +3072,7 @@ function viewSession() {
       '<button class="btn primary big" style="margin-top:14px" onclick="goNext()">' + (session.idx + 1 >= session.queue.length ? '看结果' : '下一个') + '</button>' +
     '</div>';
   }
-  return '<div class="session">' +
-    '<div class="s-top"><button class="s-close" onclick="quitSession()">✕</button>' +
-      '<div class="s-bar"><i style="width:' + pct + '%"></i></div><div class="s-count">' + (session.idx + 1) + '/' + n + '</div></div>' +
+  return '<div class="session">' + topBar +
     '<div class="s-mode"><span>' + modeMap[session.mode] + '</span>' + comboHtml + '</div>' +
     '<div class="q-card ' + (q.type === 'en2cn' ? 'q-en' : '') + '">' +
       '<div class="q-sub">' + esc(q.sub) + '</div>' +
