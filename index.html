@@ -89,6 +89,16 @@ html,body{margin:0;padding:0;background:#e9e3d6;color:var(--ink);
 .wb-more{font-size:12px;color:var(--muted);padding:8px 0 2px;text-align:center}
 .wb-count{font-size:12px;font-weight:800;color:#b8403c;margin-left:4px}
 .res-wb{display:inline-block;margin:-8px 0 20px;font-size:14px;font-weight:900;color:var(--green-d);background:var(--soft);border:1px solid #cfe3d4;border-radius:99px;padding:5px 14px}
+/* v3.26 收藏：手动星标、独立于错词本，不自动移出 */
+.fav-btn{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 10px;font-family:inherit;font-size:12px;font-weight:800;color:var(--muted);line-height:1;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.fav-btn.on{background:#fff4df;border-color:#efd09a;color:#9a6110}
+.fav-count{font-size:12px;font-weight:800;color:#9a6110;margin-left:4px}
+.fav-row{align-items:center}
+.fav-cn{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.fav-cn .cn{text-align:right}
+.fav-mini{border:1px solid #efd09a;background:#fff4df;color:#9a6110;border-radius:99px;width:32px;height:32px;font-size:15px;line-height:1;cursor:pointer;font-family:inherit;flex-shrink:0;padding:0}
+.wd-cn-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
+.wd-cn-row .wd-cn{margin-top:0;min-width:0;flex:1}
 .backup-row{display:flex;gap:10px;margin-top:4px}
 .backup-row .btn{flex:1;padding:12px 8px;font-size:14px}
 .foot{font-size:12px;color:var(--muted);line-height:1.7;text-align:center;margin:16px 6px}
@@ -133,7 +143,7 @@ html,body{margin:0;padding:0;background:#e9e3d6;color:var(--ink);
 .fb.no .fb-head{color:#b8403c}
 .wd-img{display:block;width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;border-radius:16px;margin:0 0 12px;background:#f1ece0;border:1px solid var(--line)}
 .wd-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.wd-w{font-size:24px;font-weight:900;color:var(--green-d)}
+.wd-w{font-size:24px;font-weight:900;color:var(--green-d);min-width:0;flex:1;word-break:break-word}
 .ph{font-size:13px;font-weight:500;color:var(--muted);margin-left:6px;font-family:Georgia,"Times New Roman",serif}
 .wd-top .speak{margin-top:0}
 .wd-cn{margin-top:4px;font-size:15px;font-weight:700}
@@ -2371,12 +2381,23 @@ const INTERVALS = [0, 1, 2, 4, 7, 15, 30]; // 盒子 0~6 对应的复习间隔�
 function dayNum(d = new Date()) {
   return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DAY);
 }
+function normalizeFavorites(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const now = Date.now();
+  for (const id of Object.keys(raw)) {
+    if (!byId(id)) continue;                       // 忽略词库里不存在的 id
+    const t = Number(raw[id]);
+    out[id] = Number.isFinite(t) && t > 0 ? t : now;
+  }
+  return out;
+}
 function loadState() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const s = JSON.parse(raw); s.learned = s.learned || {}; return s; }
+    if (raw) { const s = JSON.parse(raw); s.learned = s.learned || {}; s.favorites = normalizeFavorites(s.favorites); return s; }
   } catch (e) {}
-  return { learned: {}, streak: 0, lastDay: 0, answered: 0, correct: 0, topN: 10 };
+  return { learned: {}, favorites: {}, streak: 0, lastDay: 0, answered: 0, correct: 0, topN: 10 };
 }
 let st = loadState();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
@@ -2409,6 +2430,46 @@ function wrongBookNote(w) {
   const wbs = L.wbs || 0;
   if (wbs >= WB_NEED) return '<div class="wb-note done">✅ 已移出错词本</div>';
   return '<div class="wb-note">📕 错词本 · 错过 ' + L.wrong + ' 次 · 再连续答对 ' + (WB_NEED - wbs) + ' 次移出</div>';
+}
+
+/* v3.26 收藏：手动星标，独立于错词本，不会自动移出；st.favorites = { 词id: 收藏时间 } */
+function isFavorite(id) { return !!(st.favorites && st.favorites[id]); }
+function favoriteList() {
+  return WORDS.filter(w => isFavorite(w.id))
+    .sort((a, b) => (st.favorites[b.id] || 0) - (st.favorites[a.id] || 0));
+}
+function favoriteCount() { return favoriteList().length; }
+function favButton(w) {
+  const on = isFavorite(w.id);
+  return '<button class="fav-btn' + (on ? ' on' : '') + '" data-fav-id="' + w.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="toggleFavorite(\'' + w.id + '\')" title="' + (on ? '取消收藏' : '收藏这个词，以后重点看') + '">' + (on ? '⭐ 已收藏' : '☆ 收藏') + '</button>';
+}
+function syncFavButtons(id) {
+  const on = isFavorite(id);
+  const w = byId(id);
+  document.querySelectorAll('[data-fav-id="' + id + '"]').forEach(el => {
+    el.classList.toggle('on', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (el.classList.contains('fav-btn')) {
+      el.innerHTML = on ? '⭐ 已收藏' : '☆ 收藏';
+      el.title = on ? '取消收藏' : '收藏这个词，以后重点看';
+    } else {
+      el.textContent = on ? '★' : '☆';
+      el.title = on ? '取消收藏' : '收藏';
+      el.setAttribute('aria-label', (on ? '取消收藏 ' : '收藏 ') + (w ? w.w : ''));
+    }
+  });
+}
+function toggleFavorite(id) {
+  if (!byId(id)) return;
+  if (!st.favorites || typeof st.favorites !== 'object' || Array.isArray(st.favorites)) st.favorites = {};
+  if (st.favorites[id]) delete st.favorites[id]; else st.favorites[id] = Date.now();
+  save();
+  const h = (location.hash || '#home').slice(1);
+  if (h === 'review' || h === 'me') {
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  } else syncFavButtons(id);
 }
 
 function touchDay() {
@@ -2495,6 +2556,7 @@ function startSession(mode) {
   if (mode === 'learn') ids = newList().slice(0, topN()).map(w => w.id);
   else if (mode === 'review') ids = dueList().map(w => w.id).slice(0, 30);
   else if (mode === 'wrong') ids = shuffle(wrongList().map(w => w.id)).slice(0, 30);
+  else if (mode === 'fav') ids = shuffle(favoriteList().map(w => w.id)).slice(0, 30);
   else if (mode === 'test') {
     // 20 题定级测：B1 / B2 各抽 10 题，打乱顺序
     const b1 = shuffle(WORDS.filter(w => w.lv === 'B1')).slice(0, 10);
@@ -2502,7 +2564,7 @@ function startSession(mode) {
     ids = shuffle(b1.concat(b2)).map(w => w.id);
     if (ids.length < 20) ids = shuffle(WORDS).slice(0, 20).map(w => w.id);
   }
-  if (!ids.length) { alert(mode === 'review' ? '今天没有要复习的词' : mode === 'wrong' ? '错词本里还没有词，先去学新词吧' : '词库已经学完啦'); return; }
+  if (!ids.length) { alert(mode === 'review' ? '今天没有要复习的词' : mode === 'wrong' ? '错词本里还没有词，先去学新词吧' : mode === 'fav' ? '收藏夹里还没有词，答完题点 ☆ 收藏吧' : '词库已经学完啦'); return; }
   session = { mode, queue: ids.map(id => ({ id, retried: false })), idx: 0, correct: 0, total: 0, cur: null, done: false, combo: 0, maxCombo: 0, comboRewarded: false, wbCleared: 0 };
   nextQuestion();
   if (location.hash === '#session') render(); else location.hash = '#session';
@@ -2535,10 +2597,12 @@ function answer(opt) {
   if (session.mode !== 'test') {
     const item = session.queue[session.idx];
     const isRetry = !!(item && item.retried);
-    const wasInWB = inWrongBook(st.learned[cur.q.word.id]);
-    grade(cur.q.word.id, cur.ok, isRetry);
-    if (wasInWB && !inWrongBook(st.learned[cur.q.word.id])) session.wbCleared = (session.wbCleared || 0) + 1;
-    if (!cur.ok && !isRetry) session.queue.push({ id: item.id, retried: true });
+    if (session.mode !== 'fav') {   // 收藏复习只练习，不改动复习计划 / 错词本
+      const wasInWB = inWrongBook(st.learned[cur.q.word.id]);
+      grade(cur.q.word.id, cur.ok, isRetry);
+      if (wasInWB && !inWrongBook(st.learned[cur.q.word.id])) session.wbCleared = (session.wbCleared || 0) + 1;
+    }
+    if (!cur.ok && !isRetry) session.queue.push({ id: item.id, retried: true });   // 答错当轮重练（定级测除外）
   }
   render();
   if (praise) {
@@ -2843,8 +2907,26 @@ function viewReview() {
       '<p class="mut" style="margin-bottom:0">还没有错词。答错的词会自动收进来，再连续答对 ' + WB_NEED + ' 次就移出。</p>' +
       '</section>';
   }
+  const favs = favoriteList();
+  let favHtml = '';
+  if (favs.length) {
+    favHtml = '<section class="card pad" style="margin-top:16px">' +
+      '<div class="tipcard-t">⭐ 收藏夹<span class="fav-count">' + favs.length + ' 个</span></div>' +
+      '<p class="mut">答对但没把握的词手动收进来；不会自动移出，随时点 ★ 取消。最近的排在最前面。</p>' +
+      '<div class="fav-list">' + favs.slice(0, 50).map(w => {
+        return '<div class="wrow fav-row"><span class="w">' + esc(w.w) + '</span><span class="fav-cn"><span class="cn">' + esc(w.cn) + '</span><button class="fav-mini" data-fav-id="' + w.id + '" aria-pressed="true" onclick="toggleFavorite(\'' + w.id + '\')" title="取消收藏" aria-label="取消收藏 ' + esc(w.w) + '">★</button></span></div>';
+      }).join('') + (favs.length > 50 ? '<div class="wb-more">…还有 ' + (favs.length - 50) + ' 个，复习时会轮到</div>' : '') + '</div>' +
+      '<button class="btn primary big" style="margin-top:12px" onclick="startSession(\'fav\')">复习收藏（' + Math.min(favs.length, 30) + ' 个）</button>' +
+      '<p class="mut" style="margin:8px 0 0">只做随机练习，不改动复习计划和错词本。' + (favs.length > 30 ? '一轮最多 30 个，复习完再开下一轮。' : '') + '</p>' +
+      '</section>';
+  } else {
+    favHtml = '<section class="card pad" style="margin-top:16px">' +
+      '<div class="tipcard-t">⭐ 收藏夹</div>' +
+      '<p class="mut" style="margin-bottom:0">还没有收藏。答完题后点 ☆ 收藏，把想再深挖的词收进来。</p>' +
+      '</section>';
+  }
   return '<header class="top"><div><div class="brand">复习</div><div class="brand-sub">SPACED REPETITION</div></div></header>' +
-    '<main class="wrap">' + body + wbHtml + '</main>' + tabbar('review');
+    '<main class="wrap">' + body + wbHtml + favHtml + '</main>' + tabbar('review');
 }
 
 function viewMe() {
@@ -2864,6 +2946,7 @@ function viewMe() {
         '<p class="mut">共 7 层：答对升一层，答错回第 0 层。每个盒子里的数字就是当前词数。</p>' +
         '<div class="boxes">' + boxes.map((n, i) => '<div class="box"><b>' + n + '</b><span>' + boxLabels[i] + '</span></div>').join('') + '</div>' +
         '<div class="wb-line"><span>📕 错词本 <b>' + wrongCount() + '</b> 个</span>' + (wrongCount() ? '<button class="linkbtn" onclick="startSession(\'wrong\')">去复习</button>' : '<span>答错的词会自动收进来</span>') + '</div>' +
+        '<div class="wb-line"><span>⭐ 收藏夹 <b>' + favoriteCount() + '</b> 个</span>' + (favoriteCount() ? '<button class="linkbtn" onclick="startSession(\'fav\')">去复习</button>' : '<span>答题时点 ☆ 收藏</span>') + '</div>' +
       '</section>' +
       '<section class="card pad"><div class="tipcard-t">设置</div>' +
         '<div class="setrow"><span>每天新词数</span><div class="topn-ctl">' +
@@ -2906,7 +2989,7 @@ function viewSession() {
   const q = cur.q;
   const n = session.queue.length;
   const pct = Math.round(session.idx / n * 100);
-  const modeMap = { learn: '学新词', review: '复习', test: '定级测', wrong: '错词本' };
+  const modeMap = { learn: '学新词', review: '复习', test: '定级测', wrong: '错词本', fav: '收藏复习' };
   const combo = session.combo || 0;
   const comboHtml = combo > 0 ? '<span class="combo">🔥 连击 ×' + combo + '</span>' : '';
   let opts = '';
@@ -2923,7 +3006,7 @@ function viewSession() {
   if (cur.answered) {
     const w = q.word;
     const rightText = q.type === 'en2cn' ? w.cn : w.w;
-    const wbNote = session.mode === 'test' ? '' : wrongBookNote(w);
+    const wbNote = (session.mode === 'test' || session.mode === 'fav') ? '' : wrongBookNote(w);
     fb = '<div class="fb ' + (cur.ok ? 'ok' : 'no') + '">' +
       '<div class="fb-head">' + (cur.ok ? '✓ 答对了' : '✕ 正确答案：' + esc(rightText)) + '</div>' +
       wbNote +
@@ -2931,7 +3014,7 @@ function viewSession() {
         '<img class="wd-img" src="img/' + w.id + '.jpg" alt="' + esc(w.w) + ' 记忆插画" loading="lazy" onerror="this.remove()">' +
         '<div class="wd-top"><div class="wd-w">' + esc(w.w) + ' <span class="ph">' + esc(w.ph) + '</span></div>' +
         '<button class="speak" data-say="' + esc(w.w) + '" data-rate="1" onclick="sayEl(this)">' + spkIcon() + '</button></div>' +
-        '<div class="wd-cn">' + esc(w.cn) + '<span class="tag">' + esc(w.tag) + '</span></div>' +
+        '<div class="wd-cn-row"><div class="wd-cn">' + esc(w.cn) + '<span class="tag">' + esc(w.tag) + '</span></div>' + favButton(w) + '</div>' +
         '<div class="wd-ex"><button class="speak" data-say="' + esc(w.ex) + '" data-rate="0.92" onclick="sayEl(this)">' + spkIcon() + ' 例句</button><span>' + esc(w.ex) + '<br><i>' + esc(w.exCn) + '</i></span></div>' +
         '<div class="wd-tip">💡 ' + esc(w.tip) + '</div>' +
         '<div class="read-along" id="readAlong"><div class="ra-title">🎤 跟读一下 <span>读 3 秒，回放并看评分</span></div>' +
@@ -3239,6 +3322,7 @@ function applyTestSuggest(n) {
 function viewResult() {
   const isTest = session.mode === 'test';
   const isWrong = session.mode === 'wrong';
+  const isFav = session.mode === 'fav';
   const acc = session.total ? Math.round(session.correct / session.total * 100) : 0;
   let title, sub, emoji, testRec = null;
   if (isTest) {
@@ -3247,11 +3331,14 @@ function viewResult() {
     sub = session.total + ' 题答对 ' + session.correct + ' 题 · 正确率 ' + acc + '%';
     emoji = testRec.emoji;
   } else {
+    const allRight = session.total > 0 && session.correct === session.total;
     title = isWrong
-      ? ((session.total > 0 && session.correct === session.total) ? '错词全对，漂亮！' : '错词本轮复习完了')
-      : ((session.total > 0 && session.correct === session.total) ? '全对，漂亮！' : '今天的任务完成了');
+      ? (allRight ? '错词全对，漂亮！' : '错词本轮复习完了')
+      : isFav
+        ? (allRight ? '收藏全对，漂亮！' : '收藏复习完成了')
+        : (allRight ? '全对，漂亮！' : '今天的任务完成了');
     sub = '答对 ' + session.correct + ' / ' + session.total + ' 题 · 正确率 ' + acc + '%';
-    emoji = isWrong ? '📕' : '🌱';
+    emoji = isWrong ? '📕' : isFav ? '⭐' : '🌱';
   }
   let wbRes = '';
   if (isWrong) {
@@ -3379,6 +3466,7 @@ function importDataText(text) {
   if (!confirm('导入会覆盖当前的学习记录，继续吗？')) return false;
   st = {
     learned: data.learned || {},
+    favorites: normalizeFavorites(data.favorites),   // v3.26：旧备份缺这个字段时默认空收藏
     streak: Number(data.streak) || 0,
     lastDay: Number(data.lastDay) || 0,
     answered: Number(data.answered) || 0,
@@ -3387,7 +3475,7 @@ function importDataText(text) {
   };
   save();
   render();
-  alert('导入成功：已学 ' + Object.keys(st.learned).length + ' 词，连续 ' + st.streak + ' 天');
+  alert('导入成功：已学 ' + Object.keys(st.learned).length + ' 词，收藏 ' + favoriteCount() + ' 个，连续 ' + st.streak + ' 天');
   return true;
 }
 function importFileChange(input) {
@@ -3438,13 +3526,14 @@ document.addEventListener('click', (e) => {
 render();
 window.__app = { render, startSession, WORDS };
 
-/* ?demo=learn 方便截图/预览；?demo=review 直接复习；?demo=wrong 直接错词本 */
+/* ?demo=learn 方便截图/预览；?demo=review 直接复习；?demo=wrong 直接错词本；?demo=fav 直接收藏复习 */
 (function () {
   const qs = new URLSearchParams(location.search);
   const demo = qs.get('demo');
   if (!demo) return;
   if (demo === 'learn') startSession('learn');
   else if (demo === 'wrong') startSession('wrong');
+  else if (demo === 'fav') startSession('fav');
   else if (demo === 'review') { session = { mode: 'review', queue: dueList().map(w => ({ id: w.id, retried: false })), idx: 0, correct: 0, total: 0, cur: null, done: false, combo: 0, maxCombo: 0 }; if (!session.queue.length) session.queue = WORDS.slice(0, 5).map(w => ({ id: w.id, retried: false })); nextQuestion(); location.hash = '#session'; render(); }
 })();
 

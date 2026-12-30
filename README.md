@@ -7,10 +7,10 @@
 ```
 EPOP式词汇App/
 ├─ app/                         ← 原型本体（PWA）
-│  ├─ index.html                   2100 词版：今日 / 学习 / 复习 / 我的，3 种题型，遗忘曲线复习，错词本，发音，记忆插画，连击特效，跟读评分，每日新词数设置，备份导入导出
+│  ├─ index.html                   2100 词版：今日 / 学习 / 复习 / 我的，3 种题型，遗忘曲线复习，错词本，收藏夹，发音，记忆插画，连击特效，跟读评分，每日新词数设置，备份导入导出
 │  ├─ img/p01.jpg … p2100.jpg      2100 张统一风格记忆插画（480×480，共约 73.9MB）
 │  ├─ manifest.webmanifest         PWA 配置（添加到主屏幕）
-│  ├─ sw.js                        离线缓存（含 2100 张插画，缓存名 shici-v55）
+│  ├─ sw.js                        离线缓存（含 2100 张插画，缓存名 shici-v56）
 │  ├─ icon-192.png / icon-512.png  App 图标
 │  ├─ icon.ico                     Windows 快捷方式图标
 ├─ 手机扫码打开.vbs             ← 桌面「十词-手机扫码」快捷方式调用的脚本（静默启动小服务）
@@ -35,8 +35,8 @@ EPOP式词汇App/
 - 手机相机 / 微信扫 `十词_线上二维码.png` 即可打开；手机 Chrome 里点右上角菜单 →「添加到主屏幕」，以后从桌面图标进。
 - 线上是 **https**：跟读录音在手机上也能用（第一次点跟读，浏览器问麦克风权限点「允许」）；首次打开会缓存约 73.9MB 资源（等十来秒），之后断网也能用。
 - 电脑桌面新增 **「十词-手机版」** 快捷方式，双击用默认浏览器打开线上版；原来的「十词」（本地 Chrome 小窗）和「十词-手机扫码」（仅同 WiFi 局域网）继续保留。
-- 线上内容与本地 `app/` 完全一致（v3.25 / 2100 词 / 缓存名 `shici-v55`）。
-- 手机跟读评分（v3.25 最快）：电脑双击「十词评分服务」→ 窗口第二张卡片显示并自动复制「手机公网入口（Cloudflare 快线）：https://xxxx.trycloudflare.com」→ 手机直接打开这个地址（不用填服务地址，同源自动评分；首次打开要缓存约 74MB，等几秒）。Cloudflare 30 秒内建不起来会自动切回 Serveo 备用隧道（地址不同、稍慢），断线自动重连并复制新地址。
+- 线上内容与本地 `app/` 完全一致（v3.26 / 2100 词 / 缓存名 `shici-v56`）。
+- 手机跟读评分（v3.26 最快）：电脑双击「十词评分服务」→ 窗口第二张卡片显示并自动复制「手机公网入口（Cloudflare 快线）：https://xxxx.trycloudflare.com」→ 手机直接打开这个地址（不用填服务地址，同源自动评分；首次打开要缓存约 74MB，等几秒）。Cloudflare 30 秒内建不起来会自动切回 Serveo 备用隧道（地址不同、稍慢），断线自动重连并复制新地址。
 
 ## 马上看效果（电脑：双击桌面「十词」）
 
@@ -54,7 +54,7 @@ EPOP式词汇App/
 最简单：**手机扫 `十词_线上二维码.png`（或浏览器直接打开 https://jiangjoe701-create.github.io/）→ 手机 Chrome 右上角菜单 →「添加到主屏幕」**，不用开电脑、不用同一 WiFi，跟读录音和离线都能用。
 局域网备用方案和排错（防火墙、IP 不对怎么办）看 `02_页面清单与7天任务.md` 的「三、手机安装说明」。
 
-## 已实现的功能（v3.25）
+## 已实现的功能（v3.26）
 
 - 2100 个高频口语词/短语（1078 短语 + 1022 单词；p01–p50 种子 + p51–p2100 扩展，每条例句均包含该词，填空可用）
 - v1.3 新增 p301–p350 共 50 个：p301–p325 口语短语/习语（get by、cut down on、hang in there 等 25 个）+ p326–p350 生活/出行/职场/情绪词（appointment、traffic jam、colleague、overwhelmed 等 25 个，其中 3 个多词名词），全部配统一风格插画
@@ -69,7 +69,7 @@ EPOP式词汇App/
 - v2.2 音效分流 + 手机直连：普通答对有独立的两音上行音效，普通答错有低沉的短下行音效；连击奖励只播对应阶梯奖励音效，不再与普通答对音效重叠；shutdown 终结时只播低沉终结音，不再叠加普通答错音；用 Serveo 隧道直接打开 App 时，评分接口自动同源，无需手填地址
 - 三种题型：看英选中、看中选英、例句选词填空
 - 答错当轮再练一次；答完展示音标、中文、例句、例句翻译、用法提示
-- **记忆插画**：2000 个词各配一张统一风格插画（暖米色 + 深绿 + 橙色扁平插画），答完自动出现在词卡顶部；答完自动滚到词卡
+- **记忆插画**：2100 个词各配一张统一风格插画（暖米色 + 深绿 + 橙色扁平插画），答完自动出现在词卡顶部；答完自动滚到词卡
 - **连击 combo**：连续答对计数（答错清零），顶部显示「🔥 连击 ×N」；连对 3 / 5 / 7 / 10 / 15 / 20 / 30 / 50 / 80 题时弹出居中大字动画 + 对应阶梯音效（逐级加长加亮，Web Audio 现场合成、不占空间、离线可响）+ 英文语音表扬 **Good! / Great! / Excellent! / Amazing! / Unbelievable! / Unstoppable! / Godlike! / Legendary! / Perfect!**（音调略高、语速轻快）；若在表扬之后、下一个更高阶之前答错，会播低沉下行和弦 + 慢速 **Shut down!** 终结播报；结果页显示「最高连击」
 - v2.3 跟读提速：上传前自动裁掉录音首尾静音（3 秒录音通常只传 1 秒左右，前后各留一点余量不削尾音），讯飞流式评测与手机上传都更快；手机公网入口改用 Cloudflare 免费快速隧道（`十词本地API服务/bin/cloudflared.exe`，无需注册，单次往返约 0.4–0.6 秒），30 秒内建不起来自动切回 Serveo 备用隧道，断线自动重连并复制新地址；实测本机 3 秒录音点「开始跟读」到出分约 4.7 秒（其中评分约 1.5 秒），经 Cloudflare 隧道约 5.2 秒（评分约 2.1 秒）
 - v2.4 每天新词数改成步进器：「我的」页设置行左侧保留「10 个」（点一下回到默认 10），右侧是上下箭头步进器（每次 ±5，长按连续加减），点中间数字可直接输入 0–100 任意整数（回车/失焦确认，空值恢复原值，超范围自动夹到 0–100）；到 0 或 100 时对应箭头置灰；设为 0 时首页显示「今天不学新词」只保留到期复习，超过 30 会给一句灰色提醒；首页大数字、标题和用时提示跟着实际新词数联动；旧备份里的 10/15/20 无缝兼容
@@ -104,10 +104,12 @@ EPOP式词汇App/
 - v3.23 扩词到 2000：新增 p1951–p2000 共 50 个，全部配统一风格插画——p1951–p1975 高频短语/动词短语/习语 25 个（hammer out、hash out、pore over、mull over、jot down、hand down、run through、walk through、come through、come up against、lay out、wind down、buckle down、pitch in、stick around、tell off、team up、wear out、win over、weed out、tone down、switch off、step up、set back、put across）；p1976–p2000 学习/职场/健康/沟通/数字生活/情绪词 25 个（anger、exasperated、timid、bold、smug、arrogant、modest、selfish、greedy、loyal、impulsive、reckless、cautious、determined、persistent、enthusiastic、tense、satisfied、suspicious、aggressive、defensive、shock、melancholy、coward、alert）
 - v3.24 扩词到 2050：新增 p2001–p2050 共 50 个，全部配统一风格插画——p2001–p2025 高级短语/书面表达 25 个（in retrospect、by the same token、to that end、in essence、in principle、in practice、as opposed to、in isolation、at the expense of、at the mercy of、at the risk of、by virtue of、on the grounds of、with a view to、on par with、in the grand scheme of things、in the absence of、in conjunction with、in proportion to、in relation to、in exchange for、in return for、in honor of、in search of、in need of）；p2026–p2050 职场/学习/健康/沟通/数字生活/情绪词 25 个（scope、bottleneck、overhead、liability、asset、leverage、discrepancy、pedagogy、cognition、module、bachelor、arthritis、stroke、tendon、carbohydrate、vertigo、confront、reconcile、coherent、ambivalent、gullible、broadband、firmware、compatibility、patch）
 - v3.25 扩词到 2100：新增 p2051–p2100 共 50 个，全部配统一风格插画——p2051–p2075 习语/固定表达 25 个（off the record、on the off chance、on the spur of the moment、out of touch、out of character、out of sight out of mind、in the dark、on the rise、on the decline、on the horizon、off limits、up for grabs、par for the course、second to none、the pros and cons、the ins and outs、the bigger picture、a double-edged sword、a slippery slope、a wake-up call、a turning point、a stepping stone、a tall order、a leap of faith、food for thought）；p2076–p2100 职场/学习/健康/沟通/数字生活/情绪词 25 个（consolidate、diversify、transparency、provision、arbitration、doctorate、accreditation、criterion、anemia、seizure、ligament、dislocation、disclose、confide、misinterpret、verbose、cynical、vulnerability、deploy、interface、dashboard、perspective、dilemma、momentum、undermine）
+- v3.26 收藏夹：答题反馈卡的单词标题下方中文释义行右侧新增「☆ 收藏 / ⭐ 已收藏」按钮（只在答完后出现，不会提前泄漏填空答案），点一下手动收藏、再点取消；收藏与错词本完全独立，不会自动移出，同一个词可以同时在错词本和收藏夹里；复习页错词本下方新增「⭐ 收藏夹 N 个」卡片，按最近收藏排序列出，列表里点 ★ 取消收藏，可点「复习收藏」随机抽词练习（一轮最多 30 个，答错当轮重练，但不改动遗忘曲线、错词本、连续天数和正确率）；「我的」页记忆盒子下方显示收藏数量；收藏只保存在本机 `localStorage` 的 `st.favorites`，随备份一起导出导入，旧备份缺 `favorites` 字段时默认空收藏
 - **全局交互手感**：所有按钮 / 选项 / 链接 / 底部 Tab 鼠标移上去有悬停高亮（深绿描边、浅绿底、轻微上浮，Tab 图标放大变色），按下有缩放反馈；每次点击都有一声轻“嗒”音效（主按钮略低沉带尾音、Tab 略清脆、普通选项轻快），同样是 Web Audio 合成、不占空间
-- **设置与备份**：「我的」页可调每天新词数 0–100（左侧「10 个」点一下回默认，上下箭头每次 ±5、可长按连发，点中间数字直接输入）；一键「导出备份」下载 JSON，换手机或清缓存后用「导入备份」恢复（导入会覆盖当前进度）
+- **设置与备份**：「我的」页可调每天新词数 0–100（左侧「10 个」点一下回默认，上下箭头每次 ±5、可长按连发，点中间数字直接输入）；一键「导出备份」下载 JSON，换手机或清缓存后用「导入备份」恢复（导入会覆盖当前进度；v3.26 起备份包含收藏夹 `favorites`，旧备份缺这个字段时默认空收藏）
 - 7 层遗忘曲线复习（0/1/2/4/7/15/30 天），答对升级、答错归零
 - **错词本（v2.5）**：答错的词自动进错词本，复习页可看列表并「集中复习错词」；再连续答对 2 次（重练不算）移出，答错回本；`WB_NEED` 控制次数，`wrongList()` / `wrongCount()` / `inWrongBook()` 是核心函数
+- **收藏夹（v3.26）**：手动收藏「靠排除法或蒙对但没把握」的词，独立于错词本、不会自动移出；答题反馈卡点「☆ 收藏 / ⭐ 已收藏」切换，复习页可看列表并「复习收藏」，我的页显示数量；核心函数 `isFavorite()` / `favoriteList()` / `favoriteCount()` / `toggleFavorite()`，收藏只练不改学习进度；`st.favorites` 随备份导出导入，旧备份兼容
 - 浏览器 TTS 发音（单词 + 例句），免费、无需联网
 - 连续天数、正确率、记忆盒子统计；本地存储，不上传
 - **20 题定级测**：B1 / B2 各抽 10 题，按答对数给粗略 CEFR（A2 起步 / B1 基础 / B1+ 稳 / B2 进阶 / B2+ 熟练）+ 每日新词建议，可一键按建议设置
